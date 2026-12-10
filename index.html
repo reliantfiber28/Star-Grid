@@ -1,0 +1,924 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>STAR/GRID — Tactical Game Launcher</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Crisp Technical Fonts: Chakra Petch (Display), Inter (UI), JetBrains Mono (Telemetry) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --bg-void: #070a10;
+            --bg-panel: #0d1320;
+            --bg-card: #090e18;
+            --border-subtle: #1c2638;
+            --border-hover: #2d3d59;
+            --coral: #ef4444;
+            --coral-hover: #dc2626;
+            --coral-glow: rgba(239, 68, 68, 0.22);
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            background-color: var(--bg-void);
+            color: #e2e8f0;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            min-height: 100vh;
+            overflow-x: hidden;
+            /* Outer Ambient Grid & Subtle Red Horizon Glow */
+            background-image:
+                radial-gradient(ellipse 85% 32% at 50% 48%, rgba(239, 68, 68, 0.08) 0%, transparent 72%),
+                linear-gradient(to right, rgba(255, 255, 255, 0.024) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(255, 255, 255, 0.024) 1px, transparent 1px);
+            background-size: 100% 100%, 36px 36px, 36px 36px;
+        }
+
+        .font-display {
+            font-family: 'Chakra Petch', sans-serif;
+        }
+
+        .font-mono-tech {
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        /* Main Tactical Blueprint Panel */
+        .launcher-shell {
+            position: relative;
+            background-color: rgba(13, 19, 32, 0.94);
+            border: 1px solid var(--border-subtle);
+            box-shadow:
+                0 28px 70px -15px rgba(0, 0, 0, 0.85),
+                0 0 0 1px rgba(255, 255, 255, 0.02) inset;
+            /* Fine inner CAD grid */
+            background-image:
+                linear-gradient(to right, rgba(148, 163, 184, 0.035) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(148, 163, 184, 0.035) 1px, transparent 1px);
+            background-size: 20px 20px;
+            backdrop-filter: blur(8px);
+        }
+
+        /* Coral-Red L-Shaped Corner Brackets */
+        .bracket-tl,
+        .bracket-br {
+            position: absolute;
+            width: 14px;
+            height: 14px;
+            pointer-events: none;
+            z-index: 20;
+        }
+
+        .bracket-tl {
+            top: -1px;
+            left: -1px;
+            border-top: 2px solid var(--coral);
+            border-left: 2px solid var(--coral);
+        }
+
+        .bracket-br {
+            bottom: -1px;
+            right: -1px;
+            border-bottom: 2px solid var(--coral);
+            border-right: 2px solid var(--coral);
+        }
+
+        /* Coral Dashed Divider */
+        .coral-divider {
+            height: 1px;
+            width: 100%;
+            background-image: linear-gradient(to right, var(--coral) 55%, transparent 55%);
+            background-size: 12px 1px;
+            background-repeat: repeat-x;
+            opacity: 0.78;
+        }
+
+        /* Match Mode Selector Cards */
+        .mode-card {
+            background-color: rgba(9, 14, 24, 0.78);
+            border: 1px solid var(--border-subtle);
+            transition: border-color 0.18s ease, background-color 0.18s ease, box-shadow 0.18s ease;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .mode-card:hover {
+            border-color: var(--border-hover);
+            background-color: rgba(14, 21, 36, 0.92);
+        }
+
+        .mode-card.selected {
+            border-color: rgba(239, 68, 68, 0.72);
+            background-color: rgba(239, 68, 68, 0.07);
+            box-shadow: 0 0 22px -6px var(--coral-glow);
+        }
+
+        .radio-ring {
+            width: 15px;
+            height: 15px;
+            border-radius: 9999px;
+            border: 1.5px solid #475569;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            transition: border-color 0.18s ease;
+        }
+
+        .mode-card.selected .radio-ring {
+            border-color: #60a5fa;
+        }
+
+        .radio-ring::after {
+            content: '';
+            width: 7px;
+            height: 7px;
+            border-radius: 9999px;
+            background-color: #3b82f6;
+            transform: scale(0);
+            transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        .mode-card.selected .radio-ring::after {
+            transform: scale(1);
+        }
+
+        /* Action Buttons */
+        .btn-primary {
+            background-color: var(--coral);
+            color: #ffffff;
+            font-weight: 600;
+            border: 1px solid #f87171;
+            box-shadow: 0 4px 16px -2px rgba(239, 68, 68, 0.42);
+            transition: background-color 0.15s ease, transform 0.12s ease, box-shadow 0.15s ease;
+        }
+
+        .btn-primary:hover {
+            background-color: var(--coral-hover);
+            box-shadow: 0 6px 22px -2px rgba(239, 68, 68, 0.58);
+        }
+
+        .btn-primary:active {
+            transform: translateY(1px);
+        }
+
+        .btn-secondary {
+            background-color: rgba(20, 28, 44, 0.85);
+            color: #e2e8f0;
+            font-weight: 500;
+            border: 1px solid #28354d;
+            transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+        }
+
+        .btn-secondary:hover {
+            background-color: rgba(30, 41, 62, 0.95);
+            border-color: #3e5173;
+            color: #ffffff;
+        }
+
+        .btn-secondary:active {
+            transform: translateY(1px);
+        }
+
+        /* Tactical Build Version Dropdown */
+        .build-select {
+            appearance: none;
+            -webkit-appearance: none;
+            background-color: #060911;
+            border: 1px solid #26344d;
+            color: #f8fafc;
+            transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23ef4444' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 10px center;
+            padding-right: 30px;
+        }
+
+        .build-select:hover {
+            border-color: #3b5075;
+            background-color: #090e1a;
+        }
+
+        .build-select:focus {
+            outline: none;
+            border-color: rgba(239, 68, 68, 0.75);
+            box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.18);
+        }
+
+        .build-select option {
+            background-color: #0b111e;
+            color: #f8fafc;
+        }
+
+        /* Tactile Keycap Badges */
+        kbd.keycap {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 22px;
+            height: 21px;
+            padding: 0 6px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 11px;
+            font-weight: 500;
+            line-height: 1;
+            color: #e2e8f0;
+            background: linear-gradient(180deg, #1a2334 0%, #101622 100%);
+            border: 1px solid #2d3b52;
+            border-bottom-width: 2px;
+            border-radius: 3px;
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+        }
+
+        /* =====================================================================
+           ROCK-SOLID VIEW SWAP ANIMATION (MAIN MENU <-> CONTROLS)
+           Uses explicit keyframe animations + clean display toggling so layout
+           never collapses to 0px or clips on resize.
+           ===================================================================== */
+        @keyframes panelEnterFromRight {
+            from {
+                opacity: 0;
+                transform: translateX(18px) scale(0.99);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0) scale(1);
+            }
+        }
+
+        @keyframes panelEnterFromLeft {
+            from {
+                opacity: 0;
+                transform: translateX(-18px) scale(0.99);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0) scale(1);
+            }
+        }
+
+        @keyframes panelExitToLeft {
+            from {
+                opacity: 1;
+                transform: translateX(0) scale(1);
+            }
+            to {
+                opacity: 0;
+                transform: translateX(-18px) scale(0.99);
+            }
+        }
+
+        @keyframes panelExitToRight {
+            from {
+                opacity: 1;
+                transform: translateX(0) scale(1);
+            }
+            to {
+                opacity: 0;
+                transform: translateX(18px) scale(0.99);
+            }
+        }
+
+        .anim-enter-right {
+            animation: panelEnterFromRight 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+
+        .anim-enter-left {
+            animation: panelEnterFromLeft 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+
+        .anim-exit-left {
+            animation: panelExitToLeft 0.18s cubic-bezier(0.4, 0, 1, 1) forwards;
+            pointer-events: none;
+        }
+
+        .anim-exit-right {
+            animation: panelExitToRight 0.18s cubic-bezier(0.4, 0, 1, 1) forwards;
+            pointer-events: none;
+        }
+    </style>
+</head>
+<body class="flex flex-col items-center justify-center p-3 sm:p-6 md:p-10 antialiased selection:bg-red-500/30 selection:text-red-200">
+
+    <!-- =====================================================================
+         MAIN TACTICAL LAUNCHER SHELL
+         ===================================================================== -->
+    <main id="launcher-shell" class="launcher-shell w-full max-w-4xl rounded-sm p-5 sm:p-8 md:p-10">
+        <!-- Coral-Red Corner Brackets -->
+        <div class="bracket-tl"></div>
+        <div class="bracket-br"></div>
+
+        <!-- =================================================================
+             VIEW 1: MAIN LAUNCHER MENU
+             ================================================================= -->
+        <div id="view-main">
+            <!-- 1. TOP HEADER: BRANDING + EXTERNAL HTML VERSION SWITCHER -->
+            <header class="flex flex-col lg:flex-row lg:items-start justify-between gap-6 pb-6">
+                <!-- Left: Title & Tagline -->
+                <div>
+                    <div class="flex items-center gap-2 font-mono-tech text-[11px] tracking-[0.18em] text-slate-400 uppercase mb-2">
+                        <span class="inline-block w-1.5 h-1.5 bg-red-500"></span>
+                        <span>GRID-BUILT SHIPS · NEWTONIAN FLIGHT · 4 PILOTS</span>
+                    </div>
+
+                    <h1 class="font-display font-bold text-4xl sm:text-5xl md:text-[56px] tracking-[0.06em] text-white leading-none">
+                        STAR<span class="text-red-500">/</span>GRID
+                    </h1>
+
+                    <p class="font-mono-tech text-xs sm:text-[13px] font-semibold tracking-[0.26em] text-red-500 uppercase mt-2.5">
+                        BUILD. FLY. DOMINATE.
+                    </p>
+
+                    <p class="text-slate-300 text-sm sm:text-[15px] mt-2.5 max-w-xl leading-relaxed">
+                        Build a fighter. Strip the asteroid field or strip your rivals. Turn the ore into a capital ship and keep it in one piece.
+                    </p>
+                </div>
+
+                <!-- Right: Streamlined Build Version Selector (Swaps target .html file) -->
+                <div class="w-full lg:w-[320px] shrink-0 bg-[#080c14]/95 border border-[#1c2638] rounded-sm p-3.5 flex flex-col gap-2.5">
+                    <!-- Top Row: Label + Status Badge -->
+                    <div class="flex items-center justify-between gap-2">
+                        <label for="version-select" class="font-mono-tech text-[10px] uppercase tracking-[0.16em] text-slate-400 flex items-center gap-1.5">
+                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+                            BUILD VERSION
+                        </label>
+                        <span id="target-file-badge" class="font-mono-tech text-[10px] uppercase px-1.5 py-0.5 bg-red-500/15 text-red-400 border border-red-500/30 rounded-sm">
+                            LATEST
+                        </span>
+                    </div>
+
+                    <!-- Middle Row: Clean Dropdown (scales cleanly to 5, 10, or 20+ versions) -->
+                    <select id="version-select" aria-label="Select Game Build Version"
+                        class="build-select w-full font-mono-tech text-xs py-2 px-2.5 rounded-sm cursor-pointer">
+                        <!-- Populated automatically from GAME_VERSIONS in <script> -->
+                    </select>
+
+                    <!-- Bottom Row: Active File Path + Changelog Toggle -->
+                    <div class="flex items-center justify-between gap-2 pt-0.5 text-[11px] font-mono-tech">
+                        <span id="target-file-path" class="text-slate-400 truncate" title="Target HTML file path">
+                            versions/v1.2.html
+                        </span>
+                        <button id="btn-toggle-changelog" type="button"
+                            class="text-red-400 hover:text-red-300 underline underline-offset-4 cursor-pointer shrink-0">
+                            Changelog ▾
+                        </button>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Collapsible Changelog Drawer (Directly below header so it never stretches the top-right box) -->
+            <div id="changelog-drawer" class="hidden mb-5 bg-[#080c14]/90 border border-[#1c2638] border-l-2 border-l-red-500 rounded-sm p-3.5 text-xs space-y-2">
+                <div class="flex flex-wrap items-center justify-between gap-2 font-mono-tech text-[11px] text-slate-400 pb-1.5 border-b border-[#182130]">
+                    <span id="changelog-title" class="text-slate-100 font-semibold">v1.2.0 — Shipyard Overhaul</span>
+                    <span id="changelog-date" class="text-red-400">DEC 2026</span>
+                </div>
+                <ul id="changelog-items" class="space-y-1 text-[12px] text-slate-300 leading-relaxed list-disc list-inside marker:text-red-500">
+                    <!-- Filled via JS -->
+                </ul>
+            </div>
+
+            <!-- Dashed Coral Rule -->
+            <div class="coral-divider mb-6"></div>
+
+            <!-- 2. FOUR MATCH PHASES (R1 -> R4) -->
+            <section aria-label="Match Phases" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 pb-6">
+                <!-- R1 -->
+                <div class="space-y-1">
+                    <div class="font-mono-tech text-[11px] font-semibold tracking-wider text-red-500">
+                        R1 · <span id="phase-time-1">5:00</span>
+                    </div>
+                    <h2 class="text-[15px] font-semibold text-white">Design</h2>
+                    <p class="text-xs text-slate-400 leading-relaxed">
+                        Cube-grid fighter: thrusters, gyros, drills, guns, cargo.
+                    </p>
+                </div>
+
+                <!-- R2 -->
+                <div class="space-y-1">
+                    <div class="font-mono-tech text-[11px] font-semibold tracking-wider text-red-500">
+                        R2 · <span id="phase-time-2">5:00</span>
+                    </div>
+                    <h2 class="text-[15px] font-semibold text-white">Harvest</h2>
+                    <p class="text-xs text-slate-400 leading-relaxed">
+                        Mine asteroids or destroy rivals and take their ore.
+                    </p>
+                </div>
+
+                <!-- R3 -->
+                <div class="space-y-1">
+                    <div class="font-mono-tech text-[11px] font-semibold tracking-wider text-red-500">
+                        R3 · <span id="phase-time-3">13:00</span>
+                    </div>
+                    <h2 class="text-[15px] font-semibold text-white">Shipyard</h2>
+                    <p class="text-xs text-slate-400 leading-relaxed">
+                        Spend the haul on a capital ship's subsystems.
+                    </p>
+                </div>
+
+                <!-- R4 -->
+                <div class="space-y-1">
+                    <div class="font-mono-tech text-[11px] font-semibold tracking-wider text-red-500">
+                        R4 · <span id="phase-time-4">9:00</span>
+                    </div>
+                    <h2 class="text-[15px] font-semibold text-white">Battle</h2>
+                    <p class="text-xs text-slate-400 leading-relaxed">
+                        Fight. Most intact subsystem blocks wins.
+                    </p>
+                </div>
+            </section>
+
+            <!-- 3. MATCH LENGTH SELECTOR -->
+            <section aria-label="Match Length" class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 pb-5">
+                <div id="mode-standard" role="radio" aria-checked="true" tabindex="0" class="mode-card selected rounded-sm px-4 py-3.5 flex items-start gap-3">
+                    <span class="radio-ring mt-0.5"></span>
+                    <div>
+                        <div class="text-sm font-semibold text-white">Standard match</div>
+                        <div class="font-mono-tech text-[11px] text-slate-400 mt-0.5">
+                            5 + 5 + 13 + 9 minutes · about 32 min
+                        </div>
+                    </div>
+                </div>
+
+                <div id="mode-quick" role="radio" aria-checked="false" tabindex="0" class="mode-card rounded-sm px-4 py-3.5 flex items-start gap-3">
+                    <span class="radio-ring mt-0.5"></span>
+                    <div>
+                        <div class="text-sm font-semibold text-white">Quick match</div>
+                        <div class="font-mono-tech text-[11px] text-slate-400 mt-0.5">
+                            1.5 + 2 + 2.5 + 3 minutes · learn the loop
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 4. LAUNCH VERSION & CONTROLS ACTION BAR -->
+            <section aria-label="Launch Controls" class="flex flex-wrap items-center gap-3 pb-6 border-b border-[#1c2638]">
+                <button id="btn-launch-version" type="button"
+                    class="btn-primary px-6 py-2.5 rounded-sm text-xs sm:text-sm tracking-wide cursor-pointer inline-flex items-center gap-2.5">
+                    <span>Launch Version</span>
+                    <span id="btn-launch-tag" class="font-mono-tech text-[11px] bg-black/25 px-1.5 py-0.5 rounded-sm border border-white/15">v1.2.0</span>
+                </button>
+
+                <button id="btn-controls" type="button"
+                    class="btn-secondary px-4 py-2.5 rounded-sm text-xs sm:text-sm cursor-pointer inline-flex items-center gap-2">
+                    <svg class="w-4 h-4 text-red-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <rect x="2" y="6" width="20" height="12" rx="2" />
+                        <path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M8 14h8" />
+                    </svg>
+                    <span>Controls</span>
+                    <kbd class="keycap ml-0.5">C</kbd>
+                </button>
+
+                <button id="btn-github-help" type="button"
+                    class="sm:ml-auto font-mono-tech text-[11px] text-slate-400 hover:text-slate-200 underline underline-offset-4 cursor-pointer">
+                    GitHub Pages Setup
+                </button>
+            </section>
+
+            <!-- 5. PILOT BRIEFING FOOTER -->
+            <footer class="pt-4 text-xs text-slate-400 leading-relaxed">
+                Needs a keyboard and mouse. You fly against three AI captains: <span class="text-slate-200">Vega</span> (miner), <span class="text-slate-200">Corsair</span> (raider) and <span class="text-slate-200">Kestrel</span> (all-rounder). <kbd class="keycap mx-0.5">P</kbd> pauses. An original soundtrack plays during the match; <kbd class="keycap mx-0.5">M</kbd> mutes it.
+            </footer>
+        </div>
+
+        <!-- =================================================================
+             VIEW 2: SYSTEM CONTROLS & KEYBINDS (REPLACES MAIN MENU ON CLICK)
+             ================================================================= -->
+        <div id="view-controls" class="hidden" aria-hidden="true">
+            <!-- Controls Header -->
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5">
+                <div class="flex items-center gap-3.5">
+                    <button id="btn-back-menu" type="button"
+                        class="btn-secondary px-3 py-2 rounded-sm text-xs font-mono-tech uppercase tracking-wider cursor-pointer inline-flex items-center gap-2">
+                        <span>← Back</span>
+                    </button>
+                    <div>
+                        <div class="font-mono-tech text-[10px] text-red-500 uppercase tracking-[0.2em]">
+                            STAR/GRID // FLIGHT MANUAL
+                        </div>
+                        <h2 class="font-display font-bold text-xl sm:text-2xl text-white tracking-wide">
+                            SYSTEM CONTROLS &amp; KEYBINDS
+                        </h2>
+                    </div>
+                </div>
+
+                <div class="font-mono-tech text-[11px] text-slate-400">
+                    Press <kbd class="keycap mx-0.5">Esc</kbd> or <kbd class="keycap mx-0.5">C</kbd> to return
+                </div>
+            </div>
+
+            <!-- Dashed Coral Rule -->
+            <div class="coral-divider mb-6"></div>
+
+            <!-- 3-Column Controls Grid -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-5 text-xs pb-6 border-b border-[#1c2638]">
+                <!-- Column 01: Newtonian Flight -->
+                <div class="bg-[#090e18]/80 border border-[#192232] rounded-sm p-4 space-y-3">
+                    <div class="font-mono-tech text-[11px] text-red-400 uppercase tracking-wider pb-1.5 border-b border-[#192232]">
+                        01 / Newtonian Flight
+                    </div>
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-slate-300">Thrust forward / back</span>
+                        <div class="flex items-center gap-1"><kbd class="keycap">W</kbd><kbd class="keycap">S</kbd></div>
+                    </div>
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-slate-300">Strafe left / right</span>
+                        <div class="flex items-center gap-1"><kbd class="keycap">A</kbd><kbd class="keycap">D</kbd></div>
+                    </div>
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-slate-300">Up / down</span>
+                        <div class="flex items-center gap-1"><kbd class="keycap">Space</kbd><kbd class="keycap">C</kbd></div>
+                    </div>
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-slate-300">Pitch and yaw</span>
+                        <span class="font-mono-tech text-[11px] text-slate-400">mouse offset</span>
+                    </div>
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-slate-300">Roll</span>
+                        <div class="flex items-center gap-1"><kbd class="keycap">Q</kbd><kbd class="keycap">E</kbd></div>
+                    </div>
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-slate-300">Inertial dampeners</span>
+                        <kbd class="keycap">/</kbd>
+                    </div>
+                </div>
+
+                <!-- Column 02: Weapons & Power -->
+                <div class="bg-[#090e18]/80 border border-[#192232] rounded-sm p-4 space-y-3">
+                    <div class="font-mono-tech text-[11px] text-red-400 uppercase tracking-wider pb-1.5 border-b border-[#192232]">
+                        02 / Weapons &amp; Power
+                    </div>
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-slate-300">Fire forward guns</span>
+                        <span class="font-mono-tech text-[11px] text-slate-400">left mouse</span>
+                    </div>
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-slate-300">Cycle target</span>
+                        <kbd class="keycap">Tab</kbd>
+                    </div>
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-slate-300">Cockpit / chase cam</span>
+                        <kbd class="keycap">V</kbd>
+                    </div>
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-slate-300">Power: eng / wep / shd</span>
+                        <div class="flex items-center gap-1" title="1: Engines, 2: Weapons, 3: Shields, 4: Reset">
+                            <kbd class="keycap">1</kbd><kbd class="keycap">2</kbd><kbd class="keycap">3</kbd><kbd class="keycap">4</kbd>
+                        </div>
+                    </div>
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-slate-300">Reset power balance</span>
+                        <kbd class="keycap">R</kbd>
+                    </div>
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-slate-300">Pause / mute audio</span>
+                        <div class="flex items-center gap-1"><kbd class="keycap">P</kbd><kbd class="keycap">M</kbd></div>
+                    </div>
+                </div>
+
+                <!-- Column 03: Cube-Grid Builder -->
+                <div class="bg-[#090e18]/80 border border-[#192232] rounded-sm p-4 space-y-3">
+                    <div class="font-mono-tech text-[11px] text-red-400 uppercase tracking-wider pb-1.5 border-b border-[#192232]">
+                        03 / Cube-Grid Builder
+                    </div>
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-slate-300">Place / remove block</span>
+                        <span class="font-mono-tech text-[11px] text-slate-400">L / R click</span>
+                    </div>
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-slate-300">Orbit / zoom grid</span>
+                        <span class="font-mono-tech text-[11px] text-slate-400">drag / wheel</span>
+                    </div>
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-slate-300">Rotate thruster / mirror</span>
+                        <div class="flex items-center gap-1"><kbd class="keycap">R</kbd><kbd class="keycap">M</kbd></div>
+                    </div>
+                    <div class="pt-2 mt-2 border-t border-[#192232] text-[11px] text-slate-400 leading-relaxed">
+                        Align thrusters with your center of mass during <span class="text-slate-200">R1 Design</span> to eliminate pitch drift when inertial dampeners are disabled.
+                    </div>
+                </div>
+            </div>
+
+            <!-- Controls Bottom Action Bar -->
+            <div class="pt-5 flex items-center justify-between gap-3">
+                <span class="font-mono-tech text-[11px] text-slate-400">
+                    Active build target: <span id="controls-target-readout" class="text-slate-200">versions/v1.2.html</span>
+                </span>
+                <button id="btn-done-controls" type="button"
+                    class="btn-primary px-5 py-2 rounded-sm text-xs font-mono-tech uppercase tracking-wider cursor-pointer">
+                    Done · Return to Launch
+                </button>
+            </div>
+        </div>
+    </main>
+
+    <!-- =====================================================================
+         LAUNCH HANDOFF / GITHUB PAGES INFO MODAL
+         ===================================================================== -->
+    <div id="info-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="launcher-shell w-full max-w-lg rounded-sm p-6">
+            <div class="bracket-tl"></div>
+            <div class="bracket-br"></div>
+
+            <div class="flex items-center justify-between pb-3 border-b border-[#1c2638]">
+                <div class="font-mono-tech text-xs text-red-400 uppercase tracking-widest" id="modal-title">
+                    BUILD HANDOFF
+                </div>
+                <button id="modal-close-x" type="button" class="text-slate-400 hover:text-white font-mono-tech text-sm cursor-pointer">✕</button>
+            </div>
+
+            <div id="modal-body" class="py-4 text-xs text-slate-300 space-y-3 leading-relaxed"></div>
+
+            <div class="pt-3 border-t border-[#1c2638] flex items-center justify-end gap-2.5">
+                <button id="modal-cancel" type="button" class="btn-secondary px-4 py-2 rounded-sm text-xs cursor-pointer">
+                    Close
+                </button>
+                <a id="modal-direct-link" href="versions/v1.2.html" class="btn-primary px-4 py-2 rounded-sm text-xs inline-block">
+                    Open File Directly →
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * =========================================================================
+         *  STAR/GRID — GAME VERSIONS CONFIGURATION
+         *  Contributors: Add new builds to the TOP of this array!
+         *  The first item in this list is automatically treated as the default.
+         * =========================================================================
+         */
+        const GAME_VERSIONS = [
+            {
+                id: 'v1.2',                               // Unique short ID (no spaces)
+                label: 'v1.2.0',                          // Button label shown in launcher
+                file: 'versions/v1.2.html',               // Path to HTML file in your repo
+                badge: 'LATEST',                          // Small tag: 'LATEST', 'STABLE', 'BETA', 'ARCHIVE'
+                title: 'v1.2.0 — Shipyard Overhaul',      // Changelog header title
+                date: 'DEC 2026',                         // Release month/year
+                notes: [                                  // Changelog bullet points
+                    'Rebalanced R3 Shipyard capital subsystem armor scaling.',
+                    'Added inertial dampener toggle indicator on cockpit HUD.',
+                    'Improved AI captain mining pathing around dense clusters.'
+                ]
+            },
+            {
+                id: 'v1.1',
+                label: 'v1.1.0',
+                file: 'versions/v1.1.html',
+                badge: 'STABLE',
+                title: 'v1.1.0 — Newtonian Tuning',
+                date: 'NOV 2026',
+                notes: [
+                    'Added mirror symmetry toggle (M) in Cube-Grid Builder.',
+                    'Tuned forward autocannon projectile velocity & spread.',
+                    'Added dynamic soundtrack mute shortcut (M).'
+                ]
+            },
+            {
+                id: 'v1.0',
+                label: 'v1.0.0',
+                file: 'versions/v1.0.html',
+                badge: 'ARCHIVE',
+                title: 'v1.0.0 — Initial Release',
+                date: 'OCT 2026',
+                notes: [
+                    'Core 4-phase loop: Design, Harvest, Shipyard, Battle.',
+                    'Three AI rivals: Vega, Corsair, and Kestrel.'
+                ]
+            }
+        ];
+
+        // Application State
+        let selectedVersionId = localStorage.getItem('stargrid_version') || GAME_VERSIONS[0].id;
+        if (!GAME_VERSIONS.some(v => v.id === selectedVersionId)) {
+            selectedVersionId = GAME_VERSIONS[0].id;
+        }
+        let selectedMatchType = 'standard'; // 'standard' | 'quick'
+        let currentView = 'main';           // 'main' | 'controls'
+        let isTransitioning = false;
+
+        // DOM Elements
+        const viewMain = document.getElementById('view-main');
+        const viewControls = document.getElementById('view-controls');
+        const versionSelect = document.getElementById('version-select');
+        const btnLaunchTag = document.getElementById('btn-launch-tag');
+        const targetFilePath = document.getElementById('target-file-path');
+        const targetFileBadge = document.getElementById('target-file-badge');
+        const controlsTargetReadout = document.getElementById('controls-target-readout');
+        const changelogDrawer = document.getElementById('changelog-drawer');
+        const changelogTitle = document.getElementById('changelog-title');
+        const changelogDate = document.getElementById('changelog-date');
+        const changelogItems = document.getElementById('changelog-items');
+        const infoModal = document.getElementById('info-modal');
+        const modalTitle = document.getElementById('modal-title');
+        const modalBody = document.getElementById('modal-body');
+        const modalDirectLink = document.getElementById('modal-direct-link');
+
+        /**
+         * Populate Version Dropdown Dynamically from GAME_VERSIONS
+         */
+        function renderVersionDropdown() {
+            versionSelect.innerHTML = GAME_VERSIONS.map(ver => {
+                // Extract the short subtitle after '—' if present (e.g., "v1.2.0 — Shipyard Overhaul")
+                const optionText = ver.title.includes('—') ? ver.title : `${ver.label} — ${ver.title}`;
+                return `<option value="${ver.id}">${optionText}</option>`;
+            }).join('');
+
+            versionSelect.addEventListener('change', (e) => selectBuildVersion(e.target.value));
+        }
+
+        /**
+         * Cleanly Transition Between Main Menu and Controls View
+         */
+        function showView(target) {
+            if (target === currentView || isTransitioning) return;
+            isTransitioning = true;
+
+            const outgoing = target === 'controls' ? viewMain : viewControls;
+            const incoming = target === 'controls' ? viewControls : viewMain;
+
+            outgoing.classList.remove('anim-enter-left', 'anim-enter-right', 'anim-exit-left', 'anim-exit-right');
+            incoming.classList.remove('anim-enter-left', 'anim-enter-right', 'anim-exit-left', 'anim-exit-right');
+
+            outgoing.classList.add(target === 'controls' ? 'anim-exit-left' : 'anim-exit-right');
+
+            setTimeout(() => {
+                outgoing.classList.add('hidden');
+                outgoing.setAttribute('aria-hidden', 'true');
+                outgoing.classList.remove('anim-exit-left', 'anim-exit-right');
+
+                incoming.classList.remove('hidden');
+                incoming.setAttribute('aria-hidden', 'false');
+                incoming.classList.add(target === 'controls' ? 'anim-enter-right' : 'anim-enter-left');
+
+                currentView = target;
+
+                setTimeout(() => {
+                    incoming.classList.remove('anim-enter-right', 'anim-enter-left');
+                    isTransitioning = false;
+                }, 280);
+            }, 175);
+        }
+
+        /**
+         * Select Target Build Version (.html file)
+         */
+        function selectBuildVersion(verId) {
+            const build = GAME_VERSIONS.find(v => v.id === verId);
+            if (!build) return;
+
+            selectedVersionId = verId;
+            localStorage.setItem('stargrid_version', verId);
+
+            // Sync dropdown selection
+            versionSelect.value = verId;
+
+            // Update path & button badge displays
+            btnLaunchTag.textContent = build.label;
+            targetFilePath.textContent = build.file;
+            targetFilePath.title = build.file;
+            targetFileBadge.textContent = build.badge;
+            controlsTargetReadout.textContent = build.file;
+
+            // Update changelog drawer
+            changelogTitle.textContent = build.title;
+            changelogDate.textContent = build.date;
+            changelogItems.innerHTML = build.notes.map(note => `<li>${note}</li>`).join('');
+        }
+
+        /**
+         * Toggle Standard vs Quick Match & Update Phase Durations
+         */
+        function selectMatchType(type) {
+            selectedMatchType = type;
+            const stdCard = document.getElementById('mode-standard');
+            const qckCard = document.getElementById('mode-quick');
+
+            stdCard.classList.toggle('selected', type === 'standard');
+            stdCard.setAttribute('aria-checked', type === 'standard');
+            qckCard.classList.toggle('selected', type === 'quick');
+            qckCard.setAttribute('aria-checked', type === 'quick');
+
+            const durations = type === 'standard'
+                ? ['5:00', '5:00', '13:00', '9:00']
+                : ['1:30', '2:00', '2:30', '3:00'];
+
+            document.getElementById('phase-time-1').textContent = durations[0];
+            document.getElementById('phase-time-2').textContent = durations[1];
+            document.getElementById('phase-time-3').textContent = durations[2];
+            document.getElementById('phase-time-4').textContent = durations[3];
+        }
+
+        /**
+         * Launch Selected Version HTML File
+         */
+        async function launchSelectedVersion() {
+            const build = GAME_VERSIONS.find(v => v.id === selectedVersionId) || GAME_VERSIONS[0];
+            const targetUrl = `${build.file}?type=${selectedMatchType}`;
+
+            try {
+                // Check if the external HTML file exists on the web server / GitHub Pages
+                const response = await fetch(build.file, { method: 'HEAD' });
+                if (response.ok) {
+                    window.location.href = targetUrl;
+                    return;
+                }
+            } catch (_) {
+                // Local file:// protocol or sandbox preview fallback
+            }
+
+            // Show graceful handoff modal if external version file isn't present in preview
+            modalTitle.textContent = `LAUNCH TARGET · ${build.label.toUpperCase()}`;
+            modalBody.innerHTML = `
+                <p>Ready to load external build file <code class="font-mono-tech text-red-400 bg-[#070b12] px-1.5 py-0.5 border border-[#1c2638]">${build.file}</code>.</p>
+                <div class="bg-[#070b12] border border-[#1c2638] p-3 rounded-sm font-mono-tech text-[11px] space-y-1 text-slate-300">
+                    <div><span class="text-slate-500">VERSION:</span> ${build.title}</div>
+                    <div><span class="text-slate-500">MATCH LENGTH:</span> ${selectedMatchType.toUpperCase()}</div>
+                    <div><span class="text-slate-500">TARGET URL:</span> ${targetUrl}</div>
+                </div>
+                <p class="text-slate-400">
+                    Once <code class="text-slate-200">${build.file}</code> is uploaded to your GitHub Pages repository, clicking <strong>Launch Version</strong> navigates directly into that build.
+                </p>
+            `;
+            modalDirectLink.href = targetUrl;
+            modalDirectLink.classList.remove('hidden');
+            infoModal.classList.remove('hidden');
+        }
+
+        /**
+         * Show GitHub Pages Repository Layout Modal
+         */
+        function showGithubPagesModal() {
+            const fileLines = GAME_VERSIONS
+                .map((v, idx) => `    ├── ${v.file.replace('versions/', '').padEnd(14)} # ${v.title}${idx === 0 ? ' (Default)' : ''}`)
+                .join('\n');
+
+            modalTitle.textContent = 'GITHUB PAGES REPOSITORY STRUCTURE';
+            modalBody.innerHTML = `
+                <p>Upload this launcher as <code class="font-mono-tech text-slate-200">index.html</code> in your repository root and place each standalone build inside a <code class="font-mono-tech text-slate-200">versions/</code> folder:</p>
+                <pre class="bg-[#070b12] border border-[#1c2638] p-3 rounded-sm font-mono-tech text-[11px] text-slate-300 overflow-x-auto leading-relaxed">your-repo/
+├── index.html          # This STAR/GRID launcher
+└── versions/
+${fileLines}</pre>
+                <p class="text-slate-400">
+                    Each build receives <code class="text-slate-200">?type=standard</code> or <code class="text-slate-200">?type=quick</code> automatically in its URL.
+                </p>
+            `;
+            modalDirectLink.classList.add('hidden');
+            infoModal.classList.remove('hidden');
+        }
+
+        // Event Listeners
+        document.getElementById('btn-toggle-changelog').addEventListener('click', (e) => {
+            const isHidden = changelogDrawer.classList.toggle('hidden');
+            e.currentTarget.textContent = isHidden ? 'Changelog ▾' : 'Changelog ▴';
+        });
+
+        const modeStandardEl = document.getElementById('mode-standard');
+        const modeQuickEl = document.getElementById('mode-quick');
+        modeStandardEl.addEventListener('click', () => selectMatchType('standard'));
+        modeQuickEl.addEventListener('click', () => selectMatchType('quick'));
+        modeStandardEl.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); selectMatchType('standard'); } });
+        modeQuickEl.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); selectMatchType('quick'); } });
+
+        document.getElementById('btn-launch-version').addEventListener('click', launchSelectedVersion);
+        document.getElementById('btn-github-help').addEventListener('click', showGithubPagesModal);
+
+        // Controls View Navigation
+        document.getElementById('btn-controls').addEventListener('click', () => showView('controls'));
+        document.getElementById('btn-back-menu').addEventListener('click', () => showView('main'));
+        document.getElementById('btn-done-controls').addEventListener('click', () => showView('main'));
+
+        // Modal Close Handlers
+        document.getElementById('modal-close-x').addEventListener('click', () => infoModal.classList.add('hidden'));
+        document.getElementById('modal-cancel').addEventListener('click', () => infoModal.classList.add('hidden'));
+        infoModal.addEventListener('click', (e) => {
+            if (e.target === infoModal) infoModal.classList.add('hidden');
+        });
+
+        // Keyboard Shortcuts (C to toggle Controls, Esc to return/close)
+        window.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                if (!infoModal.classList.contains('hidden')) {
+                    infoModal.classList.add('hidden');
+                } else if (currentView === 'controls') {
+                    showView('main');
+                }
+            } else if ((e.key === 'c' || e.key === 'C') && infoModal.classList.contains('hidden')) {
+                showView(currentView === 'main' ? 'controls' : 'main');
+            }
+        });
+
+        // Initialize UI
+        renderVersionDropdown();
+        selectBuildVersion(selectedVersionId);
+        selectMatchType('standard');
+    </script>
+</body>
+</html>
