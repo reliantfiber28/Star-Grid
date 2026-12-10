@@ -657,12 +657,15 @@
             1. Copy in the following template and paste it in right after const GAME_VERSIONS = [ on a new line.
             {
                 id: 'vPA1.0',                                     // Unique short ID (no spaces) - Basically the shortened version of the release. E.g. Version Pre Alpha 1.0 becomes vPA1.0
-                label: 'Pre Alpha v1.0',                          // Button label shown in launcher
-                file: 'Star_Grid Pre_Alpha_1.00.html',            // Path to HTML file in your repo
-                badge: 'ARCHIVE',                                 // Small tag: 'LATEST', 'STABLE', 'BETA', 'ARCHIVE'
-                title: 'vPA1.0 - Creation',                       // Changelog header title
-                date: 'DEC 9, 2026',                              // Release month/year - Abbr. Date the update was made. 
-                notes: [                                          // Changelog bullet points
+                label: 'Pre Alpha v1.0',                          // Button label shown in launcher - Genuinely don't know what it does, but just update it anyway.
+                file: 'Star_Grid Pre_Alpha_1.00.html',            // Path to HTML file in your repo - This is the file in the repository that the site is going to play when you hit Launch Version. 
+                badge: 'ARCHIVE',                                 // Small tag: 'LATEST', 'STABLE', 'BETA', 'ARCHIVE' - Usually, older versions would be under archive, but go ahead and do you. 
+                title: 'vPA1.0 - Creation',                       // Changelog header title - This is what shows up in both the drop down menu, and also the top left of the changelog diologue box.
+                date: 'DEC 9, 2026',                              // Release month/year - Abbr. Date the update was made.
+                notes: [                                          // Changelog bullet points - When creating new notes, make sure that at the end of each line, following the -> ' there is a comma except for the last line in particular. If you forget commas or add a comma to the last line, it WILL break. But they show up under the changelog button.
+                    'Change 1.',
+                    'Change 2.',
+                    'Change 3.'
                 ]
             },
          
