@@ -501,8 +501,8 @@ const PAINTS=[null,0xd8dde6,0x2a2f3a,0xc23b3b,0xe08a2e,0xe3c548,0x3f9b5a,0x2f8fc
    Example layout: audio/music/space-loop.mp3 and audio/sfx/gun.wav, rail.wav, boom.wav, etc.
 */
 const AUDIO_ASSETS={
-  baseUrl:'',
-  music:'music/space-loop.mp3',
+  baseUrl:'https://github.com/Gantyfonta/StarGridGamaAssets/tree/main/audio',
+  music:'music/Cornfield Chase.mp3',
   sfx:{thrust:'',drill:'',gun:'sfx/gun.wav',rail:'sfx/rail.wav',turret:'sfx/turret.wav',hit:'sfx/hit.wav',shield:'sfx/shield.wav',boom:'sfx/boom.wav',bigboom:'sfx/bigboom.wav',pickup:'sfx/pickup.wav',place:'sfx/place.wav',remove:'sfx/remove.wav',paint:'sfx/paint.wav',err:'sfx/error.wav',ui:'sfx/ui.wav',tick:'sfx/tick.wav',phase:'sfx/phase.wav',dock:'sfx/dock.wav'}
 };
 function audioAsset(path){if(!AUDIO_ASSETS.baseUrl||!path)return '';return AUDIO_ASSETS.baseUrl.replace(/\/$/,'')+'/'+String(path).replace(/^\//,'');}
